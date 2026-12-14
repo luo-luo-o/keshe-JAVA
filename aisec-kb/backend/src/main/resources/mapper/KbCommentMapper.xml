@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aisec.kb.mapper.KbCommentMapper">
+
+    <!-- 查询评论列表（联表带出文章标题和评论人昵称） -->
+    <select id="selectCommentList" resultType="com.aisec.kb.model.vo.CommentVO">
+        SELECT
+            cm.id,
+            cm.article_id,
+            a.title AS article_title,
+            cm.user_id,
+            u.nickname AS user_nickname,
+            cm.content,
+            cm.audit_status,
+            cm.audit_remark,
+            cm.audit_time,
+            cm.create_time
+        FROM kb_comment cm
+        LEFT JOIN kb_article a ON cm.article_id = a.id
+        LEFT JOIN sys_user u ON cm.user_id = u.id
+        <where>
+            <if test="articleId != null">
+                AND cm.article_id = #{articleId}
+            </if>
+            <if test="userId != null">
+                AND cm.user_id = #{userId}
+            </if>
+            <if test="auditStatus != null">
+                AND cm.audit_status = #{auditStatus}
+            </if>
+        </where>
+        ORDER BY cm.create_time DESC, cm.id DESC
+    </select>
+
+</mapper>

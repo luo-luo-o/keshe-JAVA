@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aisec.kb.mapper.KbArticleMapper">
+
+    <!-- 多条件分页查询文章列表：不查询 content 大字段，支持关键词 + 分类 + 多标签 EXISTS 动态 SQL -->
+    <select id="selectArticleList" resultType="com.aisec.kb.model.vo.ArticleListVO">
+        SELECT
+            a.id,
+            a.title,
+            a.category_id,
+            c.name AS category_name,
+            a.summary,
+            a.author_id,
+            u.nickname AS author_name,
+            a.view_count,
+            a.status,
+            a.create_time,
+            a.update_time
+        FROM kb_article a
+        LEFT JOIN kb_category c ON a.category_id = c.id
+        LEFT JOIN sys_user u ON a.author_id = u.id
+        <where>
+            a.is_deleted = 0
+            <if test="status != null">
+                AND a.status = #{status}
+            </if>
+            <if test="categoryId != null">
+                AND a.category_id = #{categoryId}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (a.title LIKE CONCAT('%', #{keyword}, '%')
+                     OR a.summary LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="tagIds != null and tagIds.size() > 0">
+                AND EXISTS (
+                    SELECT 1
+                    FROM kb_article_tag at
+                    WHERE at.article_id = a.id
+                      AND at.tag_id IN
+                      <foreach collection="tagIds" item="tid" open="(" separator="," close=")">
+                          #{tid}
+                      </foreach>
+                )
+            </if>
+        </where>
+        ORDER BY a.create_time DESC, a.id DESC
+    </select>
+
+    <!-- 查询单篇文章详情（含正文） -->
+    <select id="selectArticleDetail" resultType="com.aisec.kb.model.vo.ArticleDetailVO">
+        SELECT
+            a.id,
+            a.title,
+            a.category_id,
+            c.name AS category_name,
+            a.summary,
+            a.content,
+            a.author_id,
+            u.nickname AS author_name,
+            a.view_count,
+            a.status,
+            a.create_time,
+            a.update_time
+        FROM kb_article a
+        LEFT JOIN kb_category c ON a.category_id = c.id
+        LEFT JOIN sys_user u ON a.author_id = u.id
+        WHERE a.id = #{id}
+          AND a.is_deleted = 0
+        <if test="onlyPublished">
+            AND a.status = 1
+        </if>
+    </select>
+
+    <!-- 统计未删除文章总浏览量 -->
+    <select id="selectTotalViews" resultType="java.lang.Long">
+        SELECT COALESCE(SUM(view_count), 0)
+        FROM kb_article
+        WHERE is_deleted = 0
+    </select>
+
+    <!-- 按分类统计已发布文章数量 -->
+    <select id="selectCategoryArticleStats" resultType="java.util.HashMap">
+        SELECT
+            c.name AS name,
+            COUNT(a.id) AS count
+        FROM kb_category c
+        LEFT JOIN kb_article a ON c.id = a.category_id AND a.is_deleted = 0
+        GROUP BY c.id, c.name, c.sort_order
+        ORDER BY c.sort_order ASC
+    </select>
+
+</mapper>

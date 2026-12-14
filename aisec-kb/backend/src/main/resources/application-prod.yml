@@ -1,0 +1,28 @@
+# 生产环境配置（云服务器部署，建议通过环境变量注入敏感信息）
+spring:
+  datasource:
+    type: com.alibaba.druid.pool.DruidDataSource
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${DB_HOST:127.0.0.1}:${DB_PORT:3306}/${DB_NAME:aisec_kb}?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+    username: ${DB_USER:aisec_user}
+    password: ${DB_PASSWORD:ChangeMeInProd123!}
+    druid:
+      initial-size: 5
+      min-idle: 5
+      max-active: 30
+      max-wait: 60000
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: 0
+      timeout: 3000ms
+
+aisec:
+  upload:
+    base-dir: ${AISEC_UPLOAD_DIR:/data/aisec-kb/uploads}
+
+logging:
+  level:
+    com.aisec.kb: info

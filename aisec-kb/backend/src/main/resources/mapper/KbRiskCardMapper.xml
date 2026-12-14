@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aisec.kb.mapper.KbRiskCardMapper">
+
+    <!-- 多条件查询风险卡片列表 -->
+    <select id="selectRiskCardList" resultType="com.aisec.kb.model.vo.RiskCardVO">
+        SELECT
+            r.id,
+            r.article_id,
+            a.title AS article_title,
+            r.category_id,
+            c.name AS category_name,
+            r.risk_name,
+            r.threat_type,
+            r.risk_level,
+            r.harm_desc,
+            r.mitigation_desc,
+            r.create_time,
+            r.update_time
+        FROM kb_risk_card r
+        LEFT JOIN kb_category c ON r.category_id = c.id
+        LEFT JOIN kb_article a ON r.article_id = a.id AND a.is_deleted = 0
+        <where>
+            <if test="categoryId != null">
+                AND r.category_id = #{categoryId}
+            </if>
+            <if test="riskLevel != null and riskLevel != ''">
+                AND r.risk_level = #{riskLevel}
+            </if>
+            <if test="threatType != null and threatType != ''">
+                AND r.threat_type LIKE CONCAT('%', #{threatType}, '%')
+            </if>
+            <if test="articleId != null">
+                AND r.article_id = #{articleId}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (r.risk_name LIKE CONCAT('%', #{keyword}, '%')
+                     OR r.threat_type LIKE CONCAT('%', #{keyword}, '%')
+                     OR r.harm_desc LIKE CONCAT('%', #{keyword}, '%')
+                     OR r.mitigation_desc LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY FIELD(r.risk_level, 'CRITICAL', 'HIGH', 'MEDIUM', 'LOW'), r.id DESC
+    </select>
+
+    <!-- 按风险等级统计数量 -->
+    <select id="selectRiskLevelStats" resultType="java.util.HashMap">
+        SELECT
+            risk_level AS riskLevel,
+            COUNT(id) AS count
+        FROM kb_risk_card
+        GROUP BY risk_level
+    </select>
+
+</mapper>
