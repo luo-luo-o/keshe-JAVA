@@ -8,8 +8,9 @@
 
 ```text
 aisec-kb/
+├── docker-compose.yml        # WSL2 / Docker 一键启停 MySQL 8.0 + Redis 7
 ├── sql/
-│   └── schema.sql            # MySQL 8.0 建表脚本（9 张表）与初始化测试数据
+│   └── schema.sql            # MySQL 8.0 建表脚本（9 张表，已声明 utf8mb4）与初始化测试数据
 ├── backend/                  # Spring Boot 3.2.5 后端工程（JDK 17 + Maven）
 │   ├── pom.xml
 │   └── src/main/
@@ -45,39 +46,96 @@ aisec-kb/
 
 ---
 
-## 三、本地启动步骤
+## 三、本地手动启停命令速查（推荐 WSL2 Docker + Windows 前后端）
 
 ### 1. 环境要求
-- JDK 17+
-- Maven 3.8+
-- Node.js 18+ & npm
-- MySQL 8.0+
-- Redis 6.0+（可选：若本地未启动 Redis，后端 `CacheService` 会自动降级直连数据库，不影响基础功能演示；开启 Redis 后自动启用缓存与浏览量定时刷库）
+- Windows 本机：JDK 17+、Maven 3.8+、Node.js 18+ & npm
+- WSL2 (`Ubuntu`)：Docker + Docker Compose V2（用于运行 MySQL 8.0 与 Redis 7，自动转发 `127.0.0.1:3306` / `127.0.0.1:6379` 到 Windows）
 
-### 2. 初始化数据库
-1. 启动本机 MySQL 8.0 服务。
-2. 执行建表与初始化数据脚本：
-   ```bash
-   mysql -u root -p < sql/schema.sql
-   ```
-3. 根据你的本机 MySQL / Redis 账号密码，修改 `backend/src/main/resources/application-dev.yml`（默认连接 `127.0.0.1:3306/aisec_kb`，用户名 `root`，密码 `123456`），或通过环境变量 `DB_USER` / `DB_PASSWORD` / `REDIS_HOST` 覆盖。
+---
 
-### 3. 启动后端服务
+### 2. 一键启动顺序（共开 3 个终端窗口）
+
+#### ① 启动 MySQL 8.0 + Redis 7（在 WSL2 Ubuntu 终端运行）
+> **注意**：WSL2 在没有前台终端保持打开时会自动休眠 `Ubuntu` 发行版，导致 Windows 无法访问 `3306/6379`。建议在 WSL 终端里保持该窗口打开（或使用 `docker compose logs -f` 保活）。
+
 ```bash
-cd backend
+cd /mnt/e/codes-ke_she/JAVA/aisec-kb
+
+# 首次或日常启动容器（首次会自动导入 sql/schema.sql）
+docker compose up -d --wait
+
+# 查看容器健康状态
+docker compose ps
+
+# 可选：保持 WSL 活跃并查看数据库/Redis 日志（按 Ctrl+C 仅退出日志查看，不停止容器）
+docker compose logs -f --tail=20
+```
+
+#### ② 启动 Spring Boot 后端（在 Windows PowerShell 运行）
+```powershell
+cd E:\codes-ke_she\JAVA\aisec-kb\backend
 mvn spring-boot:run
 ```
-- 后端默认端口：`http://localhost:8080`
-- Knife4j 接口文档：`http://localhost:8080/doc.html`
+- 后端地址：`http://127.0.0.1:8080`
+- Knife4j 接口文档：`http://127.0.0.1:8080/doc.html`
+- 数据库/Redis 连接配置见 `backend/src/main/resources/application-dev.yml`（默认 `127.0.0.1:3306/aisec_kb`，`root / 123456`，Redis 无密码）。
 
-### 4. 启动前端开发服务
-```bash
-cd frontend
-npm install
-npm run dev
+#### ③ 启动 Vue 3 前端（新开一个 Windows PowerShell 运行）
+```powershell
+cd E:\codes-ke_she\JAVA\aisec-kb\frontend
+# 首次运行需安装依赖：npm install
+npm run dev -- --host 127.0.0.1
 ```
-- 前端访问地址：`http://localhost:5173`
+- 前端访问地址：`http://127.0.0.1:5173`
 - Vite 开发服务器已内置将 `/api` 代理到 `http://localhost:8080`，无跨域困扰。
+
+---
+
+### 3. 手动停止命令
+
+1. **停止前端**：在前端 PowerShell 窗口按 `Ctrl + C`。
+2. **停止后端**：在后端 PowerShell 窗口按 `Ctrl + C`。
+3. **停止 MySQL + Redis（在 WSL2 Ubuntu 终端运行）**：
+   ```bash
+   cd /mnt/e/codes-ke_she/JAVA/aisec-kb
+
+   # 停止并移除容器（保留数据库与 Redis 数据卷，下次 up 数据仍在）
+   docker compose down
+
+   # 如果想彻底清空数据、下次启动重新初始化 schema.sql：
+   docker compose down -v
+   ```
+   > 也可以直接在 Windows PowerShell 一步执行：
+   > ```powershell
+   > wsl -d Ubuntu -- bash -c "cd /mnt/e/codes-ke_she/JAVA/aisec-kb && docker compose down"
+   > ```
+
+---
+
+### 4. 常用维护命令（重导数据 / 清缓存 / 查状态）
+
+```bash
+# 在 WSL2 Ubuntu 中以 UTF-8 重新导入 schema.sql（会重置 9 张表和初始数据）
+docker exec -i aisec-kb-mysql mysql --default-character-set=utf8mb4 -uroot -p123456 < /mnt/e/codes-ke_she/JAVA/aisec-kb/sql/schema.sql
+
+# 清空 Redis 缓存（重导数据库后务必执行，避免读到旧缓存）
+docker exec aisec-kb-redis redis-cli FLUSHDB
+
+# 查看当前 Redis 缓存的 Key
+docker exec aisec-kb-redis redis-cli --scan
+
+# 查看 MySQL 中各表数据
+docker exec -it aisec-kb-mysql mysql --default-character-set=utf8mb4 -uroot -p123456 aisec_kb
+```
+
+```powershell
+# 在 Windows PowerShell 检查 3306 / 6379 / 8080 / 5173 端口是否已就绪
+3306, 6379, 8080, 5173 | ForEach-Object {
+    Test-NetConnection -ComputerName 127.0.0.1 -Port $_ -WarningAction SilentlyContinue |
+        Select-Object RemotePort, TcpTestSucceeded
+}
+```
 
 ---
 
