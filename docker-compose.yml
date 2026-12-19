@@ -1,3 +1,5 @@
+name: aisec-kb
+
 services:
   mysql:
     image: mysql:8.0
@@ -14,7 +16,12 @@ services:
       - --collation-server=utf8mb4_unicode_ci
     volumes:
       - aisec_mysql_data:/var/lib/mysql
-      - ./sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - type: bind
+        source: ./sql/schema.sql
+        target: /docker-entrypoint-initdb.d/01-schema.sql
+        read_only: true
+        bind:
+          create_host_path: false
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
       interval: 5s

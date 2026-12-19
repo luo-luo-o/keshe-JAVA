@@ -8,7 +8,7 @@ import lombok.Data;
 import java.util.List;
 
 /**
- * 后台新增/编辑文章请求参数
+ * 文章投稿与后台编辑请求参数
  */
 @Data
 public class ArticleSaveRequest {
@@ -32,6 +32,9 @@ public class ArticleSaveRequest {
     /** 关联的标签ID列表 */
     private List<Long> tagIds;
 
-    /** 关联的附件ID列表 */
-    private List<Long> attachmentIds;
+    /** 仅移除这篇文章下明确选中的附件 */
+    private List<Long> removedAttachmentIds;
+
+    /** 与本次上传的文件顺序一致 */
+    private List<String> docTypes;
 }

@@ -27,6 +27,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.springframework.web.multipart.MultipartFile;
+
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -40,10 +42,12 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class ArticleService {
 
+    private final CommunityService community;
     private final KbArticleMapper articleMapper;
     private final KbTagMapper tagMapper;
     private final KbArticleTagMapper articleTagMapper;
     private final KbRiskCardMapper riskCardMapper;
+    private final AttachmentService attachments;
     private final KbAttachmentMapper attachmentMapper;
     private final CacheService cacheService;
 
@@ -80,6 +84,9 @@ public class ArticleService {
         }
 
         // 浏览量优先累加到 Redis Hash，若 Redis 不可用则直接写库
+        if (UserContext.getUserId() != null) {
+            community.recordView(UserContext.getUserId(), id);
+        }
         long delta = cacheService.incrementArticleView(id);
         if (delta > 0) {
             detail.setViewCount((detail.getViewCount() == null ? 0L : detail.getViewCount()) + delta);
@@ -117,7 +124,7 @@ public class ArticleService {
      * 后台新增文章（事务同步标签关联与附件绑定）
      */
     @Transactional(rollbackFor = Exception.class)
-    public Long createArticle(ArticleSaveRequest req) {
+    public Long createArticle(ArticleSaveRequest req, List<MultipartFile> files) {
         KbArticle article = new KbArticle();
         article.setTitle(req.getTitle().trim());
         article.setCategoryId(req.getCategoryId());
@@ -129,7 +136,7 @@ public class ArticleService {
         articleMapper.insert(article);
 
         syncArticleTags(article.getId(), req.getTagIds());
-        syncArticleAttachments(article.getId(), req.getAttachmentIds());
+        attachments.addFiles(article.getId(), files, req.getDocTypes());
 
         evictArticleCaches(article.getId());
         return article.getId();
@@ -139,7 +146,7 @@ public class ArticleService {
      * 后台修改文章（事务同步标签关联与附件绑定）
      */
     @Transactional(rollbackFor = Exception.class)
-    public void updateArticle(Long id, ArticleSaveRequest req) {
+    public void updateArticle(Long id, ArticleSaveRequest req, List<MultipartFile> files) {
         KbArticle existing = articleMapper.selectById(id);
         if (existing == null) {
             throw new BusinessException(ErrorCode.NOT_FOUND, "文章不存在");
@@ -155,7 +162,8 @@ public class ArticleService {
         articleMapper.updateById(existing);
 
         syncArticleTags(id, req.getTagIds());
-        syncArticleAttachments(id, req.getAttachmentIds());
+        attachments.removeFiles(id, req.getRemovedAttachmentIds());
+        attachments.addFiles(id, files, req.getDocTypes());
 
         evictArticleCaches(id);
     }
@@ -170,6 +178,7 @@ public class ArticleService {
             throw new BusinessException(ErrorCode.NOT_FOUND, "文章不存在");
         }
         articleMapper.deleteById(id);
+        attachments.removeAll(id);
         articleTagMapper.delete(new LambdaQueryWrapper<KbArticleTag>().eq(KbArticleTag::getArticleId, id));
         evictArticleCaches(id);
     }
@@ -184,20 +193,14 @@ public class ArticleService {
         }
     }
 
-    private void syncArticleAttachments(Long articleId, List<Long> attachmentIds) {
-        if (attachmentIds == null) {
-            return;
+    public void review(Long id, boolean approve) {
+        int updated = articleMapper.update(null, new LambdaUpdateWrapper<KbArticle>()
+                .eq(KbArticle::getId, id).eq(KbArticle::getStatus, 2)
+                .set(KbArticle::getStatus, approve ? 1 : 3));
+        if (updated == 0) {
+            throw new BusinessException(ErrorCode.CONFLICT, "文章已处理或不存在，请刷新列表");
         }
-        // 先解除原先绑定在该文章上的附件（变为公共/未绑定状态）
-        attachmentMapper.update(null, new LambdaUpdateWrapper<KbAttachment>()
-                .eq(KbAttachment::getArticleId, articleId)
-                .set(KbAttachment::getArticleId, null));
-        // 再绑定当前选中的附件
-        if (!attachmentIds.isEmpty()) {
-            attachmentMapper.update(null, new LambdaUpdateWrapper<KbAttachment>()
-                    .in(KbAttachment::getId, attachmentIds)
-                    .set(KbAttachment::getArticleId, articleId));
-        }
+        evictArticleCaches(id);
     }
 
     public void evictArticleCaches(Long articleId) {

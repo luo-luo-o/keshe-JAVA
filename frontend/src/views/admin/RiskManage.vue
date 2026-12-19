@@ -39,7 +39,12 @@
           <el-tag :type="levelType(row.riskLevel)" size="small" effect="dark">{{ row.riskLevel }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="articleTitle" label="关联文章" min-width="180" show-overflow-tooltip />
+      <el-table-column prop="articleTitle" label="关联文章" min-width="180" show-overflow-tooltip>
+        <template #default="{ row }">
+          <router-link v-if="row.articleId && row.articleTitle" :to="'/articles/' + row.articleId">{{ row.articleTitle }}</router-link>
+          <span v-else>暂无关联文章</span>
+        </template>
+      </el-table-column>
       <el-table-column label="操作" width="140" fixed="right">
         <template #default="{ row }">
           <el-button type="primary" link @click="openDialog(row)">编辑</el-button>
@@ -218,7 +223,7 @@ async function handleDelete(id) {
 onMounted(async () => {
   const [catList, articlePage] = await Promise.all([
     request.get('/v1/categories'),
-    request.get('/v1/admin/articles', { params: { pageNum: 1, pageSize: 100 } })
+    request.get('/v1/admin/articles', { params: { pageNum: 1, pageSize: 100, status: 1 } })
   ])
   categories.value = catList || []
   articles.value = articlePage?.list || []

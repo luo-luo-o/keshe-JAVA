@@ -24,19 +24,19 @@ public class PortalCommentController {
 
     private final CommentService commentService;
 
-    @Operation(summary = "查询指定文章已审核通过的评论")
+    @Operation(summary = "查询指定文章公开的评论")
     @GetMapping("/articles/{id}/comments")
     public Result<List<CommentVO>> listByArticle(@PathVariable Long id) {
         return Result.ok(commentService.listApprovedByArticle(id));
     }
 
-    @Operation(summary = "发表评论（需登录，提交后进入待审核状态）")
+    @Operation(summary = "发表评论（需登录）")
     @PostMapping("/comments")
     public Result<Long> create(@Valid @RequestBody CommentCreateRequest req) {
-        return Result.ok("评论已提交，等待管理员审核后展示", commentService.createComment(req));
+        return Result.ok("评论已发布", commentService.createComment(req));
     }
 
-    @Operation(summary = "查询我的评论及审核状态（需登录）")
+    @Operation(summary = "查询我的评论及展示状态（需登录）")
     @GetMapping("/comments/mine")
     public Result<PageResult<CommentVO>> mine(
             @RequestParam(defaultValue = "1") int pageNum,

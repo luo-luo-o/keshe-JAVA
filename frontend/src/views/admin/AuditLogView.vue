@@ -16,7 +16,12 @@
 
     <el-table v-loading="loading" :data="list" border stripe>
       <el-table-column prop="id" label="ID" width="65" />
-      <el-table-column prop="operatorName" label="操作人" width="110" />
+      <el-table-column prop="operatorName" label="操作人" width="110">
+        <template #default="{ row }">
+          <router-link v-if="row.operatorId" :to="'/users/' + row.operatorId">{{ row.operatorName }}</router-link>
+          <span v-else>{{ row.operatorName }}</span>
+        </template>
+      </el-table-column>
       <el-table-column prop="module" label="业务模块" width="120" />
       <el-table-column prop="action" label="动作" width="120" />
       <el-table-column prop="requestMethod" label="方法" width="85" />

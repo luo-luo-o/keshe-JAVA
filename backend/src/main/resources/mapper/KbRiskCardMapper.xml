@@ -20,7 +20,7 @@
             r.update_time
         FROM kb_risk_card r
         LEFT JOIN kb_category c ON r.category_id = c.id
-        LEFT JOIN kb_article a ON r.article_id = a.id AND a.is_deleted = 0
+        LEFT JOIN kb_article a ON r.article_id = a.id AND a.is_deleted = 0 AND a.status = 1
         <where>
             <if test="categoryId != null">
                 AND r.category_id = #{categoryId}

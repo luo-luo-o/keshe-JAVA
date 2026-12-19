@@ -7,10 +7,10 @@
 ## 一、目录结构
 
 ```text
-aisec-kb/
+JAVA/
 ├── docker-compose.yml        # WSL2 / Docker 一键启停 MySQL 8.0 + Redis 7
 ├── sql/
-│   └── schema.sql            # MySQL 8.0 建表脚本（9 张表，已声明 utf8mb4）与初始化测试数据
+│   └── schema.sql            # MySQL 8.0 建表脚本（10 张表，已声明 utf8mb4）与初始化测试数据
 ├── backend/                  # Spring Boot 3.2.5 后端工程（JDK 17 + Maven）
 │   ├── pom.xml
 │   └── src/main/
@@ -41,10 +41,23 @@ aisec-kb/
 
 | 角色 | 用户名 | 密码 | 说明 |
 | --- | --- | --- | --- |
-| 管理员 | `admin` | `admin123` | 可访问前台及后台管理系统（文章/风险/评论审核/附件/审计日志） |
-| 普通用户 | `user` | `user123` | 可在前台检索知识库、查询风险卡片、下载文档、发表评论与查看审核进度 |
+| 管理员 | `admin` | `admin123` | 可访问前台及后台管理系统（文章审核/风险/评论管理/审计日志） |
+| 普通用户 | `user` | `user123` | 可在前台检索知识库、查询风险卡片、投稿、点赞、发表评论与查看个人主页 |
 
 ---
+
+## 投稿与互动
+
+- 登录后可在「投稿」填写正文或导入 UTF-8 的 TXT、MD 文件。管理员在「文章管理」筛选待审核投稿，点击标题预览后通过或驳回。
+- 在投稿或后台文章编辑页点击「添加附件」，可选择 PDF、DOC、DOCX、MD 文件并设置类型。单个文件最多 20 MB，整次请求最多 25 MB。附件和文章一起保存，未发布时仅作者和管理员可查看。PDF 和 MD 支持预览。
+- 移除旧附件可以在保存前撤销。保存移除操作或删除文章后，对应附件文件会永久删除。
+- 点击用户名可查看其已发布文章。个人主页还提供自己的投稿状态、最近 30 篇浏览和最近 30 篇点赞记录。
+- 评论发布后直接展示，管理员可隐藏或恢复。首页展示近一个月内最新两条高危、极高危风险。
+- 已有数据库升级时在 WSL 项目根目录执行下方命令一次，新增互动表并公开历史待审评论，已隐藏评论保持隐藏。全新数据库已包含此步骤。
+
+```bash
+docker exec -i aisec-kb-mysql mysql --default-character-set=utf8mb4 -uroot -p123456 aisec_kb < sql/community.sql
+```
 
 ## 三、本地手动启停命令速查（推荐 WSL2 Docker + Windows 前后端）
 
@@ -60,7 +73,7 @@ aisec-kb/
 > **注意**：WSL2 在没有前台终端保持打开时会自动休眠 `Ubuntu` 发行版，导致 Windows 无法访问 `3306/6379`。建议在 WSL 终端里保持该窗口打开（或使用 `docker compose logs -f` 保活）。
 
 ```bash
-cd /mnt/e/codes-ke_she/JAVA/aisec-kb
+cd /mnt/e/codes-ke_she/JAVA
 
 # 首次或日常启动容器（首次会自动导入 sql/schema.sql）
 docker compose up -d --wait
@@ -74,7 +87,7 @@ docker compose logs -f --tail=20
 
 #### ② 启动 Spring Boot 后端（在 Windows PowerShell 运行）
 ```powershell
-cd E:\codes-ke_she\JAVA\aisec-kb\backend
+cd E:\codes-ke_she\JAVA\backend
 mvn spring-boot:run
 ```
 - 后端地址：`http://127.0.0.1:8080`
@@ -83,7 +96,7 @@ mvn spring-boot:run
 
 #### ③ 启动 Vue 3 前端（新开一个 Windows PowerShell 运行）
 ```powershell
-cd E:\codes-ke_she\JAVA\aisec-kb\frontend
+cd E:\codes-ke_she\JAVA\frontend
 # 首次运行需安装依赖：npm install
 npm run dev -- --host 127.0.0.1
 ```
@@ -98,17 +111,16 @@ npm run dev -- --host 127.0.0.1
 2. **停止后端**：在后端 PowerShell 窗口按 `Ctrl + C`。
 3. **停止 MySQL + Redis（在 WSL2 Ubuntu 终端运行）**：
    ```bash
-   cd /mnt/e/codes-ke_she/JAVA/aisec-kb
+   cd /mnt/e/codes-ke_she/JAVA
 
    # 停止并移除容器（保留数据库与 Redis 数据卷，下次 up 数据仍在）
    docker compose down
 
-   # 如果想彻底清空数据、下次启动重新初始化 schema.sql：
-   docker compose down -v
    ```
+   > 日常停止只执行上面的命令。`docker compose down -v` 会删除 MySQL 和 Redis 数据卷，仅在确定要清空数据时使用。
    > 也可以直接在 Windows PowerShell 一步执行：
    > ```powershell
-   > wsl -d Ubuntu -- bash -c "cd /mnt/e/codes-ke_she/JAVA/aisec-kb && docker compose down"
+   > wsl -d Ubuntu -- bash -c "cd /mnt/e/codes-ke_she/JAVA && docker compose down"
    > ```
 
 ---
@@ -116,8 +128,8 @@ npm run dev -- --host 127.0.0.1
 ### 4. 常用维护命令（重导数据 / 清缓存 / 查状态）
 
 ```bash
-# 在 WSL2 Ubuntu 中以 UTF-8 重新导入 schema.sql（会重置 9 张表和初始数据）
-docker exec -i aisec-kb-mysql mysql --default-character-set=utf8mb4 -uroot -p123456 < /mnt/e/codes-ke_she/JAVA/aisec-kb/sql/schema.sql
+# 在 WSL2 Ubuntu 中以 UTF-8 重新导入 schema.sql（会重置 10 张表和初始数据）
+docker exec -i aisec-kb-mysql mysql --default-character-set=utf8mb4 -uroot -p123456 < /mnt/e/codes-ke_she/JAVA/sql/schema.sql
 
 # 清空 Redis 缓存（重导数据库后务必执行，避免读到旧缓存）
 docker exec aisec-kb-redis redis-cli FLUSHDB
@@ -171,7 +183,7 @@ server {
     listen 80;
     server_name your-domain.com;
 
-    # 允许上传最大 25MB 附件
+    # 单次请求上限 25 MB
     client_max_body_size 25M;
 
     # 前端 Vue 3 SPA 静态资源

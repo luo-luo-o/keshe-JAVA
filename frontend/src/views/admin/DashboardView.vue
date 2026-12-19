@@ -16,13 +16,13 @@
       </el-col>
       <el-col :xs="12" :sm="8" :md="4">
         <el-card shadow="hover">
-          <div class="stat-label">待审核评论</div>
-          <div class="stat-value text-warning">{{ stats.pendingCommentCount }}</div>
+          <div class="stat-label"><router-link to="/admin/articles?pending=1">待审核文章</router-link></div>
+          <div class="stat-value text-warning">{{ stats.pendingArticleCount }}</div>
         </el-card>
       </el-col>
       <el-col :xs="12" :sm="8" :md="4">
         <el-card shadow="hover">
-          <div class="stat-label">安全文档附件</div>
+          <div class="stat-label">文章附件</div>
           <div class="stat-value">{{ stats.attachmentCount }}</div>
         </el-card>
       </el-col>
@@ -77,7 +77,7 @@ const loading = ref(false)
 const stats = ref({
   articleCount: 0,
   riskCardCount: 0,
-  pendingCommentCount: 0,
+  pendingArticleCount: 0,
   attachmentCount: 0,
   userCount: 0,
   totalViews: 0,

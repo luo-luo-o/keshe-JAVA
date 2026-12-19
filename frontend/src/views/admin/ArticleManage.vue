@@ -19,6 +19,8 @@
       <el-form-item label="状态">
         <el-select v-model="query.status" placeholder="全部状态" clearable style="width: 120px">
           <el-option label="已发布" :value="1" />
+          <el-option label="待审核" :value="2" />
+          <el-option label="已驳回" :value="3" />
           <el-option label="草稿" :value="0" />
         </el-select>
       </el-form-item>
@@ -29,22 +31,34 @@
 
     <el-table v-loading="loading" :data="list" border stripe>
       <el-table-column prop="id" label="ID" width="70" />
-      <el-table-column prop="title" label="标题" min-width="240" show-overflow-tooltip />
+      <el-table-column prop="title" label="标题" min-width="240">
+        <template #default="{ row }"><router-link :to="articlePath(row)">{{ row.title }}</router-link></template>
+      </el-table-column>
+      <el-table-column label="作者" width="120">
+        <template #default="{ row }">
+          <router-link :to="articlePath(row)">{{ row.authorName }}</router-link>
+          <router-link :to="'/users/' + row.authorId" title="作者主页" aria-label="作者主页"><el-icon><User /></el-icon></router-link>
+        </template>
+      </el-table-column>
       <el-table-column prop="categoryName" label="分类" width="140" />
       <el-table-column label="状态" width="90">
         <template #default="{ row }">
-          <el-tag :type="row.status === 1 ? 'success' : 'info'" size="small">
-            {{ row.status === 1 ? '已发布' : '草稿' }}
+          <el-tag :type="['info','success','warning','danger'][row.status]" size="small">
+            {{ ['草稿','已发布','待审核','已驳回'][row.status] }}
           </el-tag>
         </template>
       </el-table-column>
       <el-table-column prop="viewCount" label="浏览量" width="90" />
       <el-table-column prop="createTime" label="创建时间" width="170" />
-      <el-table-column label="操作" width="180" fixed="right">
+      <el-table-column label="操作" width="230" fixed="right">
         <template #default="{ row }">
+          <template v-if="row.status === 2">
+            <el-button type="success" link @click="review(row, true)">通过</el-button>
+            <el-button type="danger" link @click="review(row, false)">驳回</el-button>
+          </template>
           <el-button type="primary" link @click="$router.push(`/admin/articles/edit/${row.id}`)">编辑</el-button>
-          <el-button type="info" link @click="$router.push(`/articles/${row.id}`)">预览</el-button>
-          <el-popconfirm title="确认删除这篇文章吗？" @confirm="handleDelete(row.id)">
+          <el-button v-if="row.status !== 2" type="info" link @click="$router.push(articlePath(row))">预览</el-button>
+          <el-popconfirm title="删除文章将永久删除全部附件，确认继续吗？" @confirm="handleDelete(row.id)">
             <template #reference>
               <el-button type="danger" link>删除</el-button>
             </template>
@@ -67,7 +81,8 @@
 
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { useRoute } from 'vue-router'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import request from '@/utils/request'
 
 const loading = ref(false)
@@ -80,7 +95,7 @@ const query = reactive({
   pageSize: 10,
   keyword: '',
   categoryId: null,
-  status: null
+  status: useRoute().query.pending ? 2 : null
 })
 
 async function loadList() {
@@ -104,6 +119,20 @@ async function loadList() {
 
 function handleSearch() {
   query.pageNum = 1
+  loadList()
+}
+
+function articlePath(row) {
+  return (row.status === 1 ? '/articles/' : '/review/') + row.id
+}
+
+async function review(row, approve) {
+  const action = approve ? '通过并发布' : '驳回'
+  const ok = await ElMessageBox.confirm('确认' + action + '《' + row.title + '》？', '审核投稿').catch(() => false)
+  if (!ok) return
+  await request.put('/v1/admin/articles/' + row.id + '/review', null, { params: { approve } })
+  ElMessage.success('已' + action)
+  if (query.status === 2 && list.value.length === 1 && query.pageNum > 1) query.pageNum--
   loadList()
 }
 

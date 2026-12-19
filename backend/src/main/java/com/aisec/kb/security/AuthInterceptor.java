@@ -60,7 +60,7 @@ public class AuthInterceptor implements HandlerInterceptor {
         }
 
         // 3. 判断当前接口是否需要普通登录态
-        boolean requireLogin = uri.equals("/api/v1/auth/me")
+        boolean requireLogin = uri.startsWith("/api/v1/me/") || uri.equals("/api/v1/auth/me")
                 || uri.equals("/api/v1/comments/mine")
                 || (uri.equals("/api/v1/comments") && "POST".equalsIgnoreCase(method));
 

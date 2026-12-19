@@ -13,7 +13,7 @@ public class DashboardStatsVO {
 
     private Long articleCount;
     private Long riskCardCount;
-    private Long pendingCommentCount;
+    private Long pendingArticleCount;
     private Long attachmentCount;
     private Long userCount;
     private Long totalViews;

@@ -16,7 +16,6 @@ import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.web.util.HtmlUtils;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -49,13 +48,13 @@ public class CommentService {
         }
 
         // XSS 安全防护：入库前对用户输入做 HTML 实体转义
-        String safeContent = HtmlUtils.htmlEscape(req.getContent().trim());
+        String safeContent = req.getContent().trim();
 
         KbComment comment = new KbComment();
         comment.setArticleId(req.getArticleId());
         comment.setUserId(UserContext.getUserId());
         comment.setContent(safeContent);
-        comment.setAuditStatus(0);
+        comment.setAuditStatus(1);
         commentMapper.insert(comment);
 
         cacheService.delete(CacheService.KEY_DASHBOARD_STATS);

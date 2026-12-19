@@ -5,16 +5,16 @@
         <b>安全报告与标准规范文档库</b>
         <el-form :inline="true" :model="query" @submit.prevent="handleSearch">
           <el-form-item style="margin-bottom: 0">
-            <el-select v-model="query.docType" placeholder="全部文档类型" clearable style="width: 150px">
+            <el-select v-model="query.docType" @change="handleSearch" placeholder="全部文档类型" clearable style="width: 150px">
               <el-option label="安全报告" value="SECURITY_REPORT" />
               <el-option label="标准规范" value="STANDARD_DOC" />
             </el-select>
           </el-form-item>
           <el-form-item style="margin-bottom: 0">
-            <el-input v-model="query.keyword" placeholder="搜索文件名" clearable style="width: 200px" />
+            <el-input v-model="query.keyword" @clear="handleSearch" placeholder="搜索文件名" clearable style="width: 200px" />
           </el-form-item>
           <el-form-item style="margin-bottom: 0">
-            <el-button type="primary" @click="handleSearch">查询</el-button>
+            <el-button type="primary" native-type="submit">查询</el-button>
           </el-form-item>
         </el-form>
       </div>
@@ -24,7 +24,7 @@
       <AttachmentList :files="list" />
     </div>
 
-    <div class="pager">
+    <div v-if="total > query.pageSize" class="pager">
       <el-pagination
         v-model:current-page="query.pageNum"
         v-model:page-size="query.pageSize"
@@ -86,6 +86,8 @@ onMounted(loadFiles)
   flex-wrap: wrap;
   gap: 12px;
 }
+.header-bar form { display: flex; flex-wrap: wrap; gap: 10px; }
+.header-bar .el-form-item { margin: 0; }
 .pager {
   display: flex;
   justify-content: flex-end;

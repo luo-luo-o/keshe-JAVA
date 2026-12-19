@@ -8,7 +8,7 @@ spring:
     active: dev
   servlet:
     multipart:
-      # 单个附件与单次请求上限 20MB
+      # 单个附件上限 20 MB，单次请求上限 25 MB
       max-file-size: 20MB
       max-request-size: 25MB
   jackson:

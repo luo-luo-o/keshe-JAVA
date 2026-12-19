@@ -2,14 +2,14 @@
   <el-container class="admin-layout">
     <el-aside width="220px" class="admin-aside">
       <div class="aside-logo" @click="$router.push('/admin/dashboard')">
-        AI 安全知识库后台
+        <img src="/icon.png" alt="" width="26" style="vertical-align:middle" /> AI 安全知识库后台
       </div>
       <el-menu
         :default-active="activeMenu"
         router
         background-color="#1f2d3d"
         text-color="#bfcbd9"
-        active-text-color="#409eff"
+        active-text-color="#ffffff"
         class="aside-menu"
       >
         <el-menu-item index="/admin/dashboard">
@@ -26,11 +26,7 @@
         </el-menu-item>
         <el-menu-item index="/admin/comments">
           <el-icon><ChatDotRound /></el-icon>
-          <span>评论审核</span>
-        </el-menu-item>
-        <el-menu-item index="/admin/files">
-          <el-icon><FolderOpened /></el-icon>
-          <span>附件管理</span>
+          <span>评论管理</span>
         </el-menu-item>
         <el-menu-item index="/admin/audit-logs">
           <el-icon><List /></el-icon>
@@ -41,9 +37,9 @@
 
     <el-container>
       <el-header class="admin-header">
-        <div class="header-left">管理员控制台</div>
+        <div class="header-left">{{ pageTitle }}</div>
         <div class="header-right">
-          <span>当前管理员：{{ authState.userInfo?.nickname }}</span>
+          <router-link :to="'/users/' + authState.userInfo.id">{{ authState.userInfo.nickname }}</router-link>
           <el-button size="small" @click="$router.push('/')">返回前台</el-button>
           <el-button size="small" type="danger" plain @click="handleLogout">退出登录</el-button>
         </div>
@@ -69,6 +65,15 @@ const activeMenu = computed(() => {
   if (route.path.startsWith('/admin/articles')) return '/admin/articles'
   return route.path
 })
+
+const pageTitle = computed(() => ({
+  AdminDashboard: '数据概览',
+  AdminArticles: '文章管理',
+  AdminArticleEdit: route.params.id ? '编辑文章' : '新建文章',
+  AdminRisks: '风险卡片管理',
+  AdminComments: '评论管理',
+  AdminAuditLogs: '操作审计日志'
+}[route.name]))
 
 function handleLogout() {
   clearAuth()
@@ -117,5 +122,18 @@ function handleLogout() {
 .admin-main {
   background: #f5f7fa;
   padding: 20px;
+}
+.admin-aside { position: sticky; top: 0; height: 100vh; }
+.aside-menu .is-active { background: #245edb; }
+.header-right .el-button { margin: 0; }
+@media (max-width: 850px) {
+  .admin-layout { flex-direction: column; }
+  .admin-aside { position: static; width: 100%; height: auto; }
+  .aside-logo, .header-right > a { display: none; }
+  .aside-menu { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .aside-menu .el-menu-item { justify-content: center; padding: 0; font-size: 13px; height: 44px; }
+  .aside-menu .el-icon { display: none; }
+  .admin-header, .admin-main { padding: 10px; }
+  .header-right { gap: 4px; }
 }
 </style>

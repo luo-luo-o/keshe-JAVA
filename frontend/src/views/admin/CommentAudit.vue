@@ -2,33 +2,43 @@
   <el-card shadow="never">
     <template #header>
       <div class="toolbar">
-        <b>评论内容审核</b>
+        <b>评论管理</b>
         <el-select v-model="auditStatus" placeholder="全部状态" clearable style="width: 150px" @change="handleSearch">
-          <el-option label="待审核" :value="0" />
-          <el-option label="已通过" :value="1" />
-          <el-option label="已驳回" :value="2" />
+          <el-option label="未展示" :value="0" />
+          <el-option label="已展示" :value="1" />
+          <el-option label="已隐藏" :value="2" />
         </el-select>
       </div>
     </template>
 
     <el-table v-loading="loading" :data="list" border stripe>
       <el-table-column prop="id" label="ID" width="65" />
-      <el-table-column prop="articleTitle" label="所属文章" min-width="180" show-overflow-tooltip />
-      <el-table-column prop="userNickname" label="评论人" width="120" />
+      <el-table-column prop="articleTitle" label="所属文章" min-width="180" show-overflow-tooltip>
+        <template #default="{ row }">
+          <router-link v-if="row.articleId && row.articleTitle" :to="'/articles/' + row.articleId">{{ row.articleTitle }}</router-link>
+          <span v-else>暂无关联文章</span>
+        </template>
+      </el-table-column>
+      <el-table-column prop="userNickname" label="评论人" width="120">
+        <template #default="{ row }">
+          <router-link :to="'/articles/' + row.articleId">{{ row.userNickname }}</router-link>
+          <router-link :to="'/users/' + row.userId" title="评论人主页" aria-label="评论人主页"><el-icon><User /></el-icon></router-link>
+        </template>
+      </el-table-column>
       <el-table-column prop="content" label="评论内容" min-width="240" show-overflow-tooltip />
       <el-table-column label="状态" width="100">
         <template #default="{ row }">
-          <el-tag v-if="row.auditStatus === 0" type="warning" size="small">待审核</el-tag>
-          <el-tag v-else-if="row.auditStatus === 1" type="success" size="small">已通过</el-tag>
-          <el-tag v-else type="danger" size="small">已驳回</el-tag>
+          <el-tag v-if="row.auditStatus === 0" type="warning" size="small">未展示</el-tag>
+          <el-tag v-else-if="row.auditStatus === 1" type="success" size="small">已展示</el-tag>
+          <el-tag v-else type="danger" size="small">已隐藏</el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="auditRemark" label="审核备注" min-width="150" show-overflow-tooltip />
+      <el-table-column prop="auditRemark" label="管理备注" min-width="150" show-overflow-tooltip />
       <el-table-column prop="createTime" label="提交时间" width="165" />
-      <el-table-column label="审核操作" width="140" fixed="right">
+      <el-table-column label="操作" width="140" fixed="right">
         <template #default="{ row }">
-          <el-button type="success" link @click="openAudit(row, 1)">通过</el-button>
-          <el-button type="danger" link @click="openAudit(row, 2)">驳回</el-button>
+          <el-button v-if="row.auditStatus !== 1" type="success" link @click="openAudit(row, 1)">恢复</el-button>
+          <el-button v-else type="danger" link @click="openAudit(row, 2)">隐藏</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -80,12 +90,12 @@ function handleSearch() {
 }
 
 async function openAudit(row, targetStatus) {
-  const actionText = targetStatus === 1 ? '通过' : '驳回'
+  const actionText = targetStatus === 1 ? '恢复' : '隐藏'
   try {
     const { value } = await ElMessageBox.prompt(`请输入${actionText}备注（可选）`, `确认${actionText}该评论`, {
       confirmButtonText: '确认',
       cancelButtonText: '取消',
-      inputValue: targetStatus === 1 ? '内容合规，审核通过' : '内容不符合规范，予以驳回'
+      inputValue: targetStatus === 1 ? '内容合规，恢复展示' : '内容不符合规范，予以隐藏'
     })
     await request.patch(`/v1/admin/comments/${row.id}/audit`, {
       auditStatus: targetStatus,

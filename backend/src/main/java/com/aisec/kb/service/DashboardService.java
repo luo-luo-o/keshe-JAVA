@@ -2,13 +2,12 @@ package com.aisec.kb.service;
 
 import com.aisec.kb.common.PageResult;
 import com.aisec.kb.config.CacheService;
-import com.aisec.kb.mapper.KbArticleMapper;
 import com.aisec.kb.mapper.KbAttachmentMapper;
-import com.aisec.kb.mapper.KbCommentMapper;
+import com.aisec.kb.mapper.KbArticleMapper;
 import com.aisec.kb.mapper.KbRiskCardMapper;
 import com.aisec.kb.mapper.SysAuditLogMapper;
 import com.aisec.kb.mapper.SysUserMapper;
-import com.aisec.kb.model.entity.KbComment;
+import com.aisec.kb.model.entity.KbArticle;
 import com.aisec.kb.model.entity.SysAuditLog;
 import com.aisec.kb.model.vo.DashboardStatsVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -31,7 +30,7 @@ public class DashboardService {
 
     private final KbArticleMapper articleMapper;
     private final KbRiskCardMapper riskCardMapper;
-    private final KbCommentMapper commentMapper;
+
     private final KbAttachmentMapper attachmentMapper;
     private final SysUserMapper userMapper;
     private final SysAuditLogMapper auditLogMapper;
@@ -52,8 +51,8 @@ public class DashboardService {
         DashboardStatsVO vo = new DashboardStatsVO();
         vo.setArticleCount(articleMapper.selectCount(null));
         vo.setRiskCardCount(riskCardMapper.selectCount(null));
-        vo.setPendingCommentCount(commentMapper.selectCount(
-                new LambdaQueryWrapper<KbComment>().eq(KbComment::getAuditStatus, 0)
+        vo.setPendingArticleCount(articleMapper.selectCount(
+                new LambdaQueryWrapper<KbArticle>().eq(KbArticle::getStatus, 2)
         ));
         vo.setAttachmentCount(attachmentMapper.selectCount(null));
         vo.setUserCount(userMapper.selectCount(null));

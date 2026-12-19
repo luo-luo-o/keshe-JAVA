@@ -2,7 +2,7 @@
 -- 《人工智能安全知识库与风险查询平台》数据库初始化脚本
 -- 适用版本：MySQL 8.0+
 -- 字符集：utf8mb4 / 引擎：InnoDB
--- 包含 9 张业务与系统表 + 预置初始化测试数据
+-- 包含 10 张业务与系统表 + 预置初始化测试数据
 -- ============================================================================
 
 SET NAMES utf8mb4;
@@ -17,6 +17,7 @@ CREATE DATABASE IF NOT EXISTS `aisec_kb`
 USE `aisec_kb`;
 
 -- 按外键/逻辑依赖倒序清理旧表，方便重复初始化
+DROP TABLE IF EXISTS kb_activity;
 DROP TABLE IF EXISTS `sys_audit_log`;
 DROP TABLE IF EXISTS `kb_comment`;
 DROP TABLE IF EXISTS `kb_attachment`;
@@ -68,7 +69,7 @@ CREATE TABLE `kb_article` (
     `content`     LONGTEXT     NOT NULL COMMENT '正文内容（支持 Markdown 文本）',
     `author_id`   BIGINT       NOT NULL COMMENT '作者用户ID',
     `view_count`  BIGINT       NOT NULL DEFAULT 0 COMMENT '浏览次数',
-    `status`      TINYINT      NOT NULL DEFAULT 1 COMMENT '状态：1-已发布，0-草稿',
+    `status`      TINYINT      NOT NULL DEFAULT 1 COMMENT '状态：1-已发布，0-草稿，2-待审核，3-已驳回',
     `is_deleted`  TINYINT      NOT NULL DEFAULT 0 COMMENT '逻辑删除：0-未删除，1-已删除',
     `create_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     `update_time` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
@@ -304,3 +305,14 @@ INSERT INTO `kb_comment` (`id`, `article_id`, `user_id`, `content`, `audit_statu
 -- 8. 初始化示例审计日志
 INSERT INTO `sys_audit_log` (`operator_id`, `operator_name`, `module`, `action`, `target_id`, `request_uri`, `request_method`, `ip`, `status`, `cost_ms`) VALUES
 (1, 'admin', '系统初始化', '初始化数据', 'ALL', '/api/v1/admin/dashboard/stats', 'GET', '127.0.0.1', 1, 18);
+
+CREATE TABLE IF NOT EXISTS kb_activity (
+    user_id BIGINT NOT NULL,
+    article_id BIGINT NOT NULL,
+    viewed_at DATETIME(6),
+    liked_at DATETIME(6),
+    PRIMARY KEY (user_id, article_id),
+    KEY idx_like (article_id, liked_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+UPDATE kb_comment SET audit_status=1 WHERE audit_status=0;

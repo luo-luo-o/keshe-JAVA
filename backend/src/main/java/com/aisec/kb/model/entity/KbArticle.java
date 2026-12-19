@@ -23,7 +23,7 @@ public class KbArticle {
     private String content;
     private Long authorId;
     private Long viewCount;
-    /** 状态：1-已发布，0-草稿 */
+    /** 状态：1-已发布，0-草稿，2-待审核，3-已驳回 */
     private Integer status;
     @TableLogic
     private Integer isDeleted;

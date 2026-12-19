@@ -1,7 +1,7 @@
 <template>
   <div class="login-page">
     <el-card class="login-card" shadow="always">
-      <div class="title">人工智能安全知识库与风险查询平台</div>
+      <div class="title"><img src="/icon.png" width="52" alt="" /><br />人工智能安全知识库与风险查询平台</div>
 
       <el-tabs v-model="activeTab" stretch>
         <el-tab-pane label="账号登录" name="login">
@@ -12,7 +12,7 @@
             <el-form-item label="密码">
               <el-input v-model="loginForm.password" type="password" show-password placeholder="请输入密码" />
             </el-form-item>
-            <el-button type="primary" style="width: 100%" :loading="loading" @click="handleLogin">
+            <el-button type="primary" style="width: 100%" :loading="loading" native-type="submit">
               登 录
             </el-button>
           </el-form>
@@ -32,7 +32,7 @@
             <el-form-item label="密码">
               <el-input v-model="registerForm.password" type="password" show-password placeholder="至少6位密码" />
             </el-form-item>
-            <el-button type="success" style="width: 100%" :loading="loading" @click="handleRegister">
+            <el-button type="success" style="width: 100%" :loading="loading" native-type="submit">
               注 册
             </el-button>
           </el-form>
@@ -48,12 +48,13 @@
 
 <script setup>
 import { reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import request from '@/utils/request'
 import { setAuth } from '@/utils/auth'
 
 const router = useRouter()
+const route = useRoute()
 const activeTab = ref('login')
 const loading = ref(false)
 
@@ -70,7 +71,14 @@ async function handleLogin() {
     const data = await request.post('/v1/auth/login', loginForm)
     setAuth(data.token, data.user)
     ElMessage.success('登录成功')
-    router.push(data.user.role === 'ADMIN' ? '/admin/dashboard' : '/')
+    const article = route.query.article
+    if (typeof article === 'string' && /^\d+$/.test(article)) {
+      const path = '/articles/' + article
+      if (window.history.state?.back === path) router.back()
+      else router.replace(path)
+    } else {
+      router.replace(data.user.role === 'ADMIN' ? '/admin/dashboard' : '/')
+    }
   } finally {
     loading.value = false
   }
@@ -104,7 +112,7 @@ async function handleRegister() {
   padding: 20px;
 }
 .login-card {
-  width: 420px;
+  width: min(420px, 94vw);
 }
 .title {
   text-align: center;

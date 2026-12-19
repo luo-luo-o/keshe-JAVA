@@ -1,6 +1,6 @@
 <template>
   <el-card shadow="never">
-    <template #header><b>我的评论与审核进度</b></template>
+    <template #header><b>我的评论</b></template>
 
     <el-table v-loading="loading" :data="list" border stripe>
       <el-table-column prop="articleTitle" label="所属文章" min-width="200">
@@ -11,14 +11,14 @@
         </template>
       </el-table-column>
       <el-table-column prop="content" label="评论内容" min-width="260" show-overflow-tooltip />
-      <el-table-column label="审核状态" width="110">
+      <el-table-column label="展示状态" width="110">
         <template #default="{ row }">
-          <el-tag v-if="row.auditStatus === 0" type="warning" size="small">待审核</el-tag>
-          <el-tag v-else-if="row.auditStatus === 1" type="success" size="small">已通过</el-tag>
-          <el-tag v-else type="danger" size="small">已驳回</el-tag>
+          <el-tag v-if="row.auditStatus === 0" type="warning" size="small">未展示</el-tag>
+          <el-tag v-else-if="row.auditStatus === 1" type="success" size="small">已展示</el-tag>
+          <el-tag v-else type="danger" size="small">已隐藏</el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="auditRemark" label="审核备注" min-width="180" />
+      <el-table-column prop="auditRemark" label="管理备注" min-width="180" />
       <el-table-column prop="createTime" label="提交时间" width="170" />
     </el-table>
 

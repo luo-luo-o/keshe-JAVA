@@ -24,8 +24,8 @@
       <p class="section-text">{{ risk.mitigationDesc }}</p>
     </div>
 
-    <div v-if="risk.articleId && showArticleLink" class="card-footer">
-      <el-link type="primary" @click="$router.push(`/articles/${risk.articleId}`)">
+    <div v-if="risk.articleId && risk.articleTitle && showArticleLink" class="card-footer">
+      <el-link type="primary" :href="$route.params.id === String(risk.articleId) ? '#article-title' : '/articles/' + risk.articleId">
         查看关联知识文章：{{ risk.articleTitle || `#${risk.articleId}` }}
       </el-link>
     </div>

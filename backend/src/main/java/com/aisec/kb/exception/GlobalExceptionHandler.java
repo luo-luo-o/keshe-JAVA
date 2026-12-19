@@ -37,7 +37,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public Result<Void> handleMaxUploadSize(MaxUploadSizeExceededException ex) {
-        return Result.fail(ErrorCode.FILE_ERROR, "上传文件大小超过 20MB 限制");
+        return Result.fail(ErrorCode.FILE_ERROR, "单个附件不能超过 20 MB，整次提交不能超过 25 MB");
     }
 
     @ExceptionHandler(Exception.class)
